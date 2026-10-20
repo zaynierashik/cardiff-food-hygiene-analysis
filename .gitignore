@@ -1,4 +1,10 @@
 .venv/
 .DS_Store
-insurance.csv
-insurance.ipynb
+
+# ignore contents of processed folder, but keep the folder
+data/processed/*
+!data/processed/.gitkeep
+
+# ignore contents of outputs folder, but keep the folder
+outputs/*
+!outputs/.gitkeep
