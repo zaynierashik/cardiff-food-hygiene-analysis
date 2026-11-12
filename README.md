@@ -11,6 +11,35 @@ There is currently no Python package, web application, API, database, queue,
 scheduled job, or service entry point in the repository. Execution is
 interactive and cell-based through Jupyter notebooks.
 
+## Running the dashboard
+
+The Streamlit dashboard reads `data/processed/preprocessed_data.csv` without
+modifying it. Install the dashboard dependencies and start it from the
+repository root:
+
+```bash
+.venv/bin/pip install -r requirements.txt
+.venv/bin/streamlit run app.py
+```
+
+The sidebar provides shared filters and navigation for overview, geographic,
+trend, business-type, inspection-score, sensitivity, and business-explorer
+views. Numerical-rating percentages exclude awaiting-inspection and exempt
+records; those records are shown separately. Records without valid coordinates
+remain in the analysis but are excluded from maps.
+
+### Dashboard module layout
+
+The entry point is intentionally small:
+
+| File | Responsibility |
+| --- | --- |
+| `app.py` | Streamlit configuration and dashboard startup. |
+| `stream_lit/data.py` | CSV loading, column mapping, validation and filters. |
+| `stream_lit/charts.py` | Reusable Plotly chart builders and rating colours. |
+| `stream_lit/analysis.py` | Percentages and automatic interpretation helpers. |
+| `stream_lit/pages.py` | Streamlit page layouts and user interactions. |
+
 ## Repository structure
 
 | Path | Responsibility |
