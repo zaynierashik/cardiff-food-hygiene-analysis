@@ -44,7 +44,7 @@ def sidebar_filters(df: pd.DataFrame) -> tuple[str, dict]:
 
 
 def overview(df: pd.DataFrame) -> None:
-    st.header("cardiff food hygiene analysis")
+    st.subheader("cardiff food hygiene analysis")
     st.caption("explore registered food businesses, inspection outcomes and data quality.")
 
     rated_df = rated(df)
@@ -68,48 +68,52 @@ def overview(df: pd.DataFrame) -> None:
     st.plotly_chart(rating_chart(df), use_container_width=True)
     st.markdown("##### what the data tells us")
     st.info(interpretation(df))
+
+    st.markdown("<div style='margin-top: 20px;'></div>", unsafe_allow_html=True)
+    
     st.markdown("##### rating categories")
-    st.markdown("**5** = Very Good, **4** = Good, **3** = Generally Satisfactory, **2** = Improvement Necessary, **1** = Major Improvement Necessary, **0** = Urgent Improvement Necessary. Awaiting-Inspection and Exempt businesses are not numerical ratings.")
+    st.markdown("**5** : Very Good, **4** : Good, **3** : Generally Satisfactory, **2** : Improvement Necessary, **1** : Major Improvement Necessary, **0** : Urgent Improvement Necessary")
+    st.markdown("**Awaiting-Inspection** and **Exempt** businesses are not numerical ratings.")
 
 def geographic(df: pd.DataFrame) -> None:
-    st.title("geographic Analysis")
+    st.subheader("geographic analysis")
     map_df = df[df["valid_coordinates"]].copy()
 
     if map_df.empty:
-        st.warning("No valid coordinates are available for the current selection.")
+        st.warning("no valid coordinates are available for the current selection.")
     else:
         fig = px.scatter_map(map_df, lat="latitude", lon="longitude", color="rating_label",
                              hover_name="business_name", hover_data=["locality", "business_type"],
                              category_orders={"rating_label": RATING_ORDER},
                              color_discrete_map=RATING_COLOURS, map_style="open-street-map",
-                             zoom=10, height=550, title="Businesses with valid coordinates")
+                             zoom=10, height=550, title="businesses with valid coordinates")
         fig.update_layout(margin={"r": 0, "t": 40, "l": 0, "b": 0})
         st.plotly_chart(fig, use_container_width=True)
 
-    rated_df = rated(df)
-    grouped = rated_df.groupby("locality").agg(
-        businesses=("rating", "size"),
-        low_rated=("rating", lambda s: s.isin([0, 1, 2]).sum()),
-    ).reset_index()
+    # rated_df = rated(df)
+    # grouped = rated_df.groupby("locality").agg(
+    #     businesses=("rating", "size"),
+    #     low_rated=("rating", lambda s: s.isin([0, 1, 2]).sum()),
+    # ).reset_index()
 
-    grouped["low_rate"] = grouped.apply(lambda r: safe_percent(r["low_rated"], r["businesses"]), axis=1)
-    minimum = st.slider("Minimum rated businesses for locality comparisons", 1, 100, 20)
-    comparable = grouped[grouped["businesses"] >= minimum].sort_values("low_rate", ascending=False)
+    # grouped["low_rate"] = grouped.apply(lambda r: safe_percent(r["low_rated"], r["businesses"]), axis=1)
+    # minimum = st.slider("minimum rated businesses for locality comparisons", 1, 100, 20)
+    # comparable = grouped[grouped["businesses"] >= minimum].sort_values("low_rate", ascending=False)
 
-    if comparable.empty:
-        st.info("No locality meets the selected minimum sample size.")
-    else:
-        fig = px.bar(comparable.head(20), x="low_rate", y="locality", orientation="h",
-                     labels={"low_rate": "Low-rated businesses (%)", "locality": "Locality"},
-                     hover_data=["businesses", "low_rated"], title="Low-rating share by locality")
-        st.plotly_chart(fig, use_container_width=True)
+    # if comparable.empty:
+    #     st.info("no locality meets the selected minimum sample size.")
+    # else:
+    #     fig = px.bar(comparable.head(20), x="low_rate", y="locality", orientation="h",
+    #                  labels={"low_rate": "Low-rated businesses (%)", "locality": "Locality"},
+    #                  hover_data=["businesses", "low_rated"], title="low-rating share by locality")
+    #     st.plotly_chart(fig, use_container_width=True)
 
-    st.subheader("What the data tells us")
-    st.info(interpretation(df, minimum))
-    st.caption("localities with fewer than the selected minimum are excluded from ranking to avoid over-interpreting small samples. unknown locality is retained as a visible category.")
+    # st.markdown("##### what the data tells us")
+    # st.info(interpretation(df, minimum))
+    # st.caption("localities with fewer than the selected minimum are excluded from ranking to avoid over-interpreting small samples. unknown locality is retained as a visible category.")
 
 def trends(df: pd.DataFrame) -> None:
-    st.title("Inspection Trends")
+    st.subheader("inspection trends")
 
     trend = rated(df).dropna(subset=["year"]).groupby("year").agg(
         rated_businesses=("rating", "size"),
@@ -119,14 +123,14 @@ def trends(df: pd.DataFrame) -> None:
     ).reset_index()
 
     if trend.empty:
-        st.warning("No dated numerical ratings are available.")
+        st.warning("no dated numerical ratings are available.")
         return
     
     trend["good_pct"] = trend.apply(lambda r: safe_percent(r["good"], r["rated_businesses"]), axis=1)
     trend["poor_pct"] = trend.apply(lambda r: safe_percent(r["poor"], r["rated_businesses"]), axis=1)
 
-    metric = st.selectbox("Trend measure", ["Average rating", "Good ratings (%)", "Poor ratings (%)", "Rated businesses"])
-    column = {"Average rating": "average_rating", "Good ratings (%)": "good_pct", "Poor ratings (%)": "poor_pct", "Rated businesses": "rated_businesses"}[metric]
+    metric = st.selectbox("trend measure", ["average rating", "good ratings (%)", "poor ratings (%)", "rated businesses"])
+    column = {"average rating": "average_rating", "good ratings (%)": "good_pct", "poor ratings (%)": "poor_pct", "rated businesses": "rated_businesses"}[metric]
     fig = px.line(trend, x="year", y=column, markers=True, hover_data=["rated_businesses"],
                   labels={column: metric, "year": "Inspection year"}, title=f"{metric} by inspection year")
     st.plotly_chart(fig, use_container_width=True)
@@ -135,20 +139,20 @@ def trends(df: pd.DataFrame) -> None:
     latest_date = df["rating_date"].max()
 
     if latest_date is not pd.NaT and latest_date and latest_date.month < 12:
-        st.warning(f"{latest} is an incomplete year (latest date in the data: {latest_date.date()}). Compare it cautiously with full years.")
+        st.warning(f"{latest} is an incomplete year (latest date in the data: {latest_date.date()}). compare it cautiously with full years.")
     
     st.dataframe(trend.style.format({"average_rating": "{:.2f}", "good_pct": "{:.1f}%", "poor_pct": "{:.1f}%"}), use_container_width=True, hide_index=True)
     monthly = rated(df).dropna(subset=["rating_date"]).assign(month=lambda x: x["rating_date"].dt.to_period("M").astype(str))
     
     if not monthly.empty:
         monthly = monthly.groupby("month").size().reset_index(name="rated_businesses")
-        st.subheader("Monthly inspection activity")
+        st.markdown("###### monthly inspection activity")
         st.plotly_chart(px.line(monthly, x="month", y="rated_businesses", markers=True,
                                 labels={"month": "Month", "rated_businesses": "Rated businesses"}),
                         use_container_width=True)
         
-    st.subheader("What the data tells us")
-    st.info("Yearly patterns describe the businesses observed in each year. Changes in averages may also reflect sample size, business composition and an incomplete latest year; they do not by themselves prove hygiene is improving or worsening.")
+    st.markdown("##### what the data tells us")
+    st.info("yearly patterns describe the businesses observed in each year. changes in averages may also reflect sample size, business composition and an incomplete latest year; they do not by themselves prove hygiene is improving or worsening.")
 
 def business_types(df: pd.DataFrame) -> None:
     st.title("Business Type Analysis")
@@ -183,24 +187,26 @@ def business_types(df: pd.DataFrame) -> None:
         st.info(f"{top['business_type']} has the highest observed 0–2 share among types with at least {minimum} rated businesses ({top['poor_pct']:.1f}%). This is an association, not evidence that business type causes poor hygiene.")
 
 def score_analysis(df: pd.DataFrame) -> None:
-    st.title("Inspection Score Analysis")
-    score_columns = {"Hygiene": "hygiene", "Structural condition": "structural", "Confidence in management": "management"}
+    st.subheader("inspection score analysis")
+
+    score_columns = {"hygiene": "hygiene", "structural condition": "structural", "confidence in management": "management"}
     available = [column for column in score_columns.values() if df[column].notna().any()]
     if not available:
-        st.warning("No inspection score columns with numeric values are available.")
+        st.warning("no inspection score columns with numeric values are available.")
         return
+    
     score_df = df[["rating", *available]].dropna()
     summary = score_df[available].agg(["mean", "count"]).T.rename(columns={"mean": "Average score", "count": "Records"})
     st.dataframe(summary.style.format({"Average score": "{:.2f}"}), use_container_width=True)
     correlation = score_df[["rating", *available]].corr()
     st.plotly_chart(px.imshow(correlation, text_auto=".2f", color_continuous_scale="RdBu_r",
-                              title="Correlation matrix"), use_container_width=True)
-    selected = st.selectbox("Score dimension", list(score_columns))
+                              title="correlation matrix"), use_container_width=True)
+    selected = st.selectbox("score dimension", list(score_columns))
     st.plotly_chart(px.scatter(score_df, x=score_columns[selected], y="rating", opacity=0.45,
                                labels={"rating": "Overall numerical rating", score_columns[selected]: selected},
                                title=f"{selected} and overall rating"), use_container_width=True)
-    st.subheader("What the data tells us")
-    st.info("Inspection score dimensions use a problems-oriented scale in the source data, while higher overall ratings indicate better performance. Negative correlations can therefore be expected. Correlation describes association and does not establish causation.")
+    st.markdown("##### what the data tells us")
+    st.info("inspection score dimensions use a problems-oriented scale in the source data, while higher overall ratings indicate better performance. negative correlations can therefore be expected. correlation describes association and does not establish causation.")
 
 def sensitivity(df: pd.DataFrame) -> None:
     st.title("Sensitivity Analysis")
@@ -234,16 +240,16 @@ def sensitivity(df: pd.DataFrame) -> None:
     st.info("If conclusions change materially when thresholds or periods change, report the sensitivity rather than presenting one definition as definitive. Records without coordinates are excluded from maps only, not from overall rating calculations.")
 
 def explorer(df: pd.DataFrame) -> None:
-    st.title("Business Explorer")
+    st.subheader("business explorer")
 
-    search = st.text_input("Search business name")
+    search = st.text_input("search business name")
     result = df.copy()
     if search:
         result = result[result["business_name"].astype(str).str.contains(search, case=False, na=False)]
     years = sorted(result["year"].dropna().astype(int).unique())
 
     if years:
-        selected_years = st.multiselect("Inspection year", years)
+        selected_years = st.multiselect("inspection year", years)
         if selected_years:
             result = result[result["year"].isin(selected_years)]
 
