@@ -84,8 +84,11 @@ def geographic(df: pd.DataFrame) -> None:
                              hover_name="business_name", hover_data=["locality", "business_type"],
                              category_orders={"rating_label": RATING_ORDER},
                              color_discrete_map=RATING_COLOURS, map_style="open-street-map",
-                             zoom=10, height=550, title="businesses with valid coordinates")
-        fig.update_layout(margin={"r": 0, "t": 40, "l": 0, "b": 0})
+                             zoom=11, height=550, title="businesses with valid coordinates")
+        fig.update_layout(
+            map={"center": {"lat": 51.4816, "lon": -3.1791}, "zoom": 11},
+            margin={"r": 0, "t": 40, "l": 0, "b": 0},
+        )
         st.plotly_chart(fig, use_container_width=True)
 
     # rated_df = rated(df)
@@ -150,7 +153,7 @@ def trends(df: pd.DataFrame) -> None:
                         use_container_width=True)
         
     st.markdown("##### what the data tells us")
-    st.info("yearly patterns describe the businesses observed in each year. changes in averages may also reflect sample size, business composition and an incomplete latest year; they do not by themselves prove hygiene is improving or worsening.")
+    st.info("Yearly patterns describe the businesses observed in each year. changes in averages may also reflect sample size, business composition and an incomplete latest year; they do not by themselves prove hygiene is improving or worsening.")
 
 def business_types(df: pd.DataFrame) -> None:
     st.subheader("business type analysis")
@@ -204,7 +207,7 @@ def score_analysis(df: pd.DataFrame) -> None:
                                labels={"rating": "Overall numerical rating", score_columns[selected]: selected},
                                title=f"{selected} and overall rating"), use_container_width=True)
     st.markdown("##### what the data tells us")
-    st.info("inspection score dimensions use a problems-oriented scale in the source data, while higher overall ratings indicate better performance. negative correlations can therefore be expected. correlation describes association and does not establish causation.")
+    st.info("Inspection score dimensions use a problems-oriented scale in the source data, while higher overall ratings indicate better performance. negative correlations can therefore be expected. correlation describes association and does not establish causation.")
 
 def explorer(df: pd.DataFrame) -> None:
     st.subheader("business explorer")
