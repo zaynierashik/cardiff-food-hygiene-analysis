@@ -14,13 +14,11 @@ def show_warning_for_missing_columns(df: pd.DataFrame) -> None:
         st.warning("expected fields were not found: " + ", ".join(missing) + ". Related analyses are limited.")
 
 def sidebar_filters(df: pd.DataFrame) -> tuple[str, dict]:
-    st.sidebar.header("Filters")
-    
-    pages = ["Overview", "Geographic Analysis", "Inspection Trends", "Business Type Analysis",
-             "Inspection Score Analysis", "Sensitivity Analysis", "Business Explorer"]
-    page = st.sidebar.radio("Dashboard page", pages)
+    pages = ["overview", "geographic analysis", "inspection trends", "business type analysis",
+             "inspection score analysis", "business explorer"]
+    page = st.sidebar.radio("dashboard page", pages)
 
-    if st.sidebar.button("Reset filters"):
+    if st.sidebar.button("reset filters"):
         for key in ["filter_locality", "filter_type", "filter_rating", "filter_year"]:
             st.session_state.pop(key, None)
         st.rerun()
@@ -33,10 +31,10 @@ def sidebar_filters(df: pd.DataFrame) -> tuple[str, dict]:
     }
     
     filters = {
-        "locality": st.sidebar.multiselect("Locality", options["locality"], key="filter_locality"),
-        "business_type": st.sidebar.multiselect("Business type", options["business_type"], key="filter_type"),
-        "ratings": st.sidebar.multiselect("Food hygiene rating", options["ratings"], key="filter_rating"),
-        "years": st.sidebar.multiselect("Inspection year", options["years"], key="filter_year"),
+        "locality": st.sidebar.multiselect("locality", options["locality"], key="filter_locality"),
+        "business_type": st.sidebar.multiselect("business type", options["business_type"], key="filter_type"),
+        "ratings": st.sidebar.multiselect("food hygiene rating", options["ratings"], key="filter_rating"),
+        "years": st.sidebar.multiselect("inspection year", options["years"], key="filter_year"),
     }
 
     st.sidebar.caption("percentages for rating performance use numerical ratings only. awaiting and exempt records remain separate.")
@@ -104,7 +102,7 @@ def geographic(df: pd.DataFrame) -> None:
     #     st.info("no locality meets the selected minimum sample size.")
     # else:
     #     fig = px.bar(comparable.head(20), x="low_rate", y="locality", orientation="h",
-    #                  labels={"low_rate": "Low-rated businesses (%)", "locality": "Locality"},
+    #                  labels={"low_rate": "Low-rated businesses (%)", "locality": "locality"},
     #                  hover_data=["businesses", "low_rated"], title="low-rating share by locality")
     #     st.plotly_chart(fig, use_container_width=True)
 
@@ -132,7 +130,7 @@ def trends(df: pd.DataFrame) -> None:
     metric = st.selectbox("trend measure", ["average rating", "good ratings (%)", "poor ratings (%)", "rated businesses"])
     column = {"average rating": "average_rating", "good ratings (%)": "good_pct", "poor ratings (%)": "poor_pct", "rated businesses": "rated_businesses"}[metric]
     fig = px.line(trend, x="year", y=column, markers=True, hover_data=["rated_businesses"],
-                  labels={column: metric, "year": "Inspection year"}, title=f"{metric} by inspection year")
+                  labels={column: metric, "year": "inspection year"}, title=f"{metric} by inspection year")
     st.plotly_chart(fig, use_container_width=True)
 
     latest = int(trend["year"].max())
@@ -155,8 +153,8 @@ def trends(df: pd.DataFrame) -> None:
     st.info("yearly patterns describe the businesses observed in each year. changes in averages may also reflect sample size, business composition and an incomplete latest year; they do not by themselves prove hygiene is improving or worsening.")
 
 def business_types(df: pd.DataFrame) -> None:
-    st.title("Business Type Analysis")
-    minimum = st.slider("Minimum rated businesses for type comparisons", 1, 200, 30)
+    st.subheader("business type analysis")
+    minimum = st.slider("minimum rated businesses for type comparisons", 1, 200, 30)
 
     rated_df = rated(df)
     grouped = rated_df.groupby("business_type").agg(
@@ -171,14 +169,14 @@ def business_types(df: pd.DataFrame) -> None:
     comparable = grouped[grouped["businesses"] >= minimum].sort_values("poor_pct", ascending=False)
 
     st.plotly_chart(px.bar(comparable, x="business_type", y="poor_pct", hover_data=["businesses"],
-                           labels={"poor_pct": "Ratings 0–2 (%)", "business_type": "Business type"},
-                           title="Poor-rating share by business type"), use_container_width=True)
+                           labels={"poor_pct": "Ratings 0–2 (%)", "business_type": "business type"},
+                           title="poor-rating share by business type"), use_container_width=True)
     
     st.dataframe(grouped.sort_values("businesses", ascending=False).style.format(
         {"average_rating": "{:.2f}", "poor_pct": "{:.1f}%", "good_pct": "{:.1f}%"}),
         use_container_width=True, hide_index=True)
     
-    st.subheader("What the data tells us")
+    st.markdown("##### what the data tells us")
 
     if comparable.empty:
         st.info("No business type meets the selected minimum sample size.")
@@ -208,37 +206,6 @@ def score_analysis(df: pd.DataFrame) -> None:
     st.markdown("##### what the data tells us")
     st.info("inspection score dimensions use a problems-oriented scale in the source data, while higher overall ratings indicate better performance. negative correlations can therefore be expected. correlation describes association and does not establish causation.")
 
-def sensitivity(df: pd.DataFrame) -> None:
-    st.title("Sensitivity Analysis")
-    st.write("The comparisons below keep non-numerical records separate and show how definitions change the headline result.")
-
-    rated_df = rated(df)
-    n = len(rated_df)
-
-    rows = [
-        ("Good = 4 or 5", int(rated_df["rating"].isin([4, 5]).sum()), safe_percent(rated_df["rating"].isin([4, 5]).sum(), n)),
-        ("Good = 5 only", int(rated_df["rating"].eq(5).sum()), safe_percent(rated_df["rating"].eq(5).sum(), n)),
-        ("Poor = 0, 1 or 2", int(rated_df["rating"].isin([0, 1, 2]).sum()), safe_percent(rated_df["rating"].isin([0, 1, 2]).sum(), n)),
-        ("Poor = 0, 1, 2 or 3", int(rated_df["rating"].isin([0, 1, 2, 3]).sum()), safe_percent(rated_df["rating"].isin([0, 1, 2, 3]).sum(), n)),
-    ]
-
-    table = pd.DataFrame(rows, columns=["Definition", "Businesses", "Percentage of numerical ratings"])
-
-    st.dataframe(table.style.format({"Percentage of numerical ratings": "{:.1f}%"}), use_container_width=True, hide_index=True)
-    st.bar_chart(table.set_index("Definition")["Percentage of numerical ratings"])
-    st.metric("Awaiting inspection excluded", int((df["rating_label"] == "Awaiting inspection").sum()))
-    st.metric("Exempt excluded", int((df["rating_label"] == "Exempt").sum()))
-    st.metric("Valid geographical coordinates", f"{df['valid_coordinates'].sum():,} / {len(df):,} ({safe_percent(df['valid_coordinates'].sum(), len(df)):.1f}%)")
-
-    years = sorted(rated_df["year"].dropna().astype(int).unique())
-    if years:
-        selected = st.slider("Compare through year", min(years), max(years), max(years))
-        period = rated_df[rated_df["year"] <= selected]
-        st.write(f"Through {selected}: {safe_percent(period['rating'].isin([4, 5]).sum(), len(period)):.1f}% good and {safe_percent(period['rating'].isin([0, 1, 2]).sum(), len(period)):.1f}% poor ({len(period):,} numerical ratings).")
-    
-    st.subheader("What the data tells us")
-    st.info("If conclusions change materially when thresholds or periods change, report the sensitivity rather than presenting one definition as definitive. Records without coordinates are excluded from maps only, not from overall rating calculations.")
-
 def explorer(df: pd.DataFrame) -> None:
     st.subheader("business explorer")
 
@@ -256,13 +223,12 @@ def explorer(df: pd.DataFrame) -> None:
     columns = ["business_name", "business_type", "locality", "address", "postcode", "rating_label", "rating_date", "hygiene", "structural", "management", "latitude", "longitude"]
     
     display = result[[c for c in columns if c in result]].rename(columns={
-        "business_name": "Business name", "business_type": "Business type", "locality": "Locality", "address": "Address", "postcode": "Postcode", "rating_label": "Rating",
+        "business_name": "Business name", "business_type": "business type", "locality": "locality", "address": "Address", "postcode": "Postcode", "rating_label": "Rating",
         "rating_date": "Rating date", "hygiene": "Hygiene score", "structural": "Structural score", "management": "Management score", "latitude": "Latitude", "longitude": "Longitude",
     })
 
     st.write(f"{len(display):,} businesses")
     st.dataframe(display, use_container_width=True, hide_index=True)
-    st.download_button("Download filtered results (CSV)", display.to_csv(index=False).encode("utf-8"), "cardiff_food_hygiene_filtered.csv", "text/csv")
 
 def run_dashboard() -> None:
     if not DATA_PATH.exists():
@@ -276,17 +242,15 @@ def run_dashboard() -> None:
     current = filtered_data(df, filters)
     st.sidebar.caption(f"Showing {len(current):,} of {len(df):,} records")
     
-    if page == "Overview":
+    if page == "overview":
         overview(current)
-    elif page == "Geographic Analysis":
+    elif page == "geographic analysis":
         geographic(current)
-    elif page == "Inspection Trends":
+    elif page == "inspection trends":
         trends(current)
-    elif page == "Business Type Analysis":
+    elif page == "business type analysis":
         business_types(current)
-    elif page == "Inspection Score Analysis":
+    elif page == "inspection score analysis":
         score_analysis(current)
-    elif page == "Sensitivity Analysis":
-        sensitivity(current)
     else:
         explorer(current)

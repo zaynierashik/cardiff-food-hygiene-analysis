@@ -24,10 +24,10 @@ repository root:
 ```
 
 The sidebar provides shared filters and navigation for overview, geographic,
-trend, business-type, inspection-score, sensitivity, and business-explorer
-views. Numerical-rating percentages exclude awaiting-inspection and exempt
-records; those records are shown separately. Records without valid coordinates
-remain in the analysis but are excluded from maps.
+trend, business-type, inspection-score, and business-explorer views.
+Numerical-rating percentages exclude awaiting-inspection and exempt records;
+those records are shown separately. Records without valid coordinates remain
+in the analysis but are excluded from maps.
 
 ### Dashboard module layout
 
