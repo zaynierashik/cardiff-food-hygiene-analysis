@@ -8,3 +8,5 @@ data/processed/*
 # ignore contents of outputs folder, but keep the folder
 outputs/*
 !outputs/.gitkeep
+
+assessment brief.docx

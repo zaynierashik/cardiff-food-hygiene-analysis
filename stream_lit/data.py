@@ -66,8 +66,6 @@ def load_data(path: str) -> pd.DataFrame:
     
     status = df["RatingStatus"] if "RatingStatus" in df else pd.Series("Unknown", index=df.index)
     df.loc[df["rating_label"].eq(""), "rating_label"] = status.fillna("Unknown")
-    df["valid_coordinates"] = df["latitude"].between(-90, 90) & df["longitude"].between(-180, 180)
-    
     return df
 
 def rated(df: pd.DataFrame) -> pd.DataFrame:

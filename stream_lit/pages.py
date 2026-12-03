@@ -5,7 +5,7 @@ import plotly.express as px
 import streamlit as st
 
 from .analysis import interpretation, safe_percent
-from .charts import RATING_COLOURS, rating_chart
+from .charts import rating_chart
 from .data import DATA_PATH, RATING_ORDER, filtered_data, load_data, rated
 
 def show_warning_for_missing_columns(df: pd.DataFrame) -> None:
@@ -14,14 +14,9 @@ def show_warning_for_missing_columns(df: pd.DataFrame) -> None:
         st.warning("expected fields were not found: " + ", ".join(missing) + ". Related analyses are limited.")
 
 def sidebar_filters(df: pd.DataFrame) -> tuple[str, dict]:
-    pages = ["overview", "geographic analysis", "inspection trends", "business type analysis",
+    pages = ["overview", "inspection trends", "business type analysis",
              "inspection score analysis", "business explorer"]
     page = st.sidebar.radio("dashboard page", pages)
-
-    if st.sidebar.button("reset filters"):
-        for key in ["filter_locality", "filter_type", "filter_rating", "filter_year"]:
-            st.session_state.pop(key, None)
-        st.rerun()
 
     options = {
         "locality": sorted(df["locality"].dropna().unique()),
@@ -56,7 +51,6 @@ def overview(df: pd.DataFrame) -> None:
         ("Awaiting Inspection", f"{(df['rating_label'] == 'Awaiting inspection').sum():,}"),
         ("Exempt", f"{(df['rating_label'] == 'Exempt').sum():,}"),
         # ("Average Numerical Rating", f"{rated_df['rating'].mean():.2f}" if not rated_df.empty else "N/A"),
-        # ("Valid Coordinates", f"{df['valid_coordinates'].sum():,} ({safe_percent(df['valid_coordinates'].sum(), len(df)):.1f}%)"),
     ]
 
     cols = st.columns(5)
@@ -72,46 +66,6 @@ def overview(df: pd.DataFrame) -> None:
     st.markdown("##### rating categories")
     st.markdown("**5** : Very Good, **4** : Good, **3** : Generally Satisfactory, **2** : Improvement Necessary, **1** : Major Improvement Necessary, **0** : Urgent Improvement Necessary")
     st.markdown("**Awaiting-Inspection** and **Exempt** businesses are not numerical ratings.")
-
-def geographic(df: pd.DataFrame) -> None:
-    st.subheader("geographic analysis")
-    map_df = df[df["valid_coordinates"]].copy()
-
-    if map_df.empty:
-        st.warning("no valid coordinates are available for the current selection.")
-    else:
-        fig = px.scatter_map(map_df, lat="latitude", lon="longitude", color="rating_label",
-                             hover_name="business_name", hover_data=["locality", "business_type"],
-                             category_orders={"rating_label": RATING_ORDER},
-                             color_discrete_map=RATING_COLOURS, map_style="open-street-map",
-                             zoom=11, height=550, title="businesses with valid coordinates")
-        fig.update_layout(
-            map={"center": {"lat": 51.4816, "lon": -3.1791}, "zoom": 11},
-            margin={"r": 0, "t": 40, "l": 0, "b": 0},
-        )
-        st.plotly_chart(fig, use_container_width=True)
-
-    # rated_df = rated(df)
-    # grouped = rated_df.groupby("locality").agg(
-    #     businesses=("rating", "size"),
-    #     low_rated=("rating", lambda s: s.isin([0, 1, 2]).sum()),
-    # ).reset_index()
-
-    # grouped["low_rate"] = grouped.apply(lambda r: safe_percent(r["low_rated"], r["businesses"]), axis=1)
-    # minimum = st.slider("minimum rated businesses for locality comparisons", 1, 100, 20)
-    # comparable = grouped[grouped["businesses"] >= minimum].sort_values("low_rate", ascending=False)
-
-    # if comparable.empty:
-    #     st.info("no locality meets the selected minimum sample size.")
-    # else:
-    #     fig = px.bar(comparable.head(20), x="low_rate", y="locality", orientation="h",
-    #                  labels={"low_rate": "Low-rated businesses (%)", "locality": "locality"},
-    #                  hover_data=["businesses", "low_rated"], title="low-rating share by locality")
-    #     st.plotly_chart(fig, use_container_width=True)
-
-    # st.markdown("##### what the data tells us")
-    # st.info(interpretation(df, minimum))
-    # st.caption("localities with fewer than the selected minimum are excluded from ranking to avoid over-interpreting small samples. unknown locality is retained as a visible category.")
 
 def trends(df: pd.DataFrame) -> None:
     st.subheader("inspection trends")
@@ -202,10 +156,6 @@ def score_analysis(df: pd.DataFrame) -> None:
     correlation = score_df[["rating", *available]].corr()
     st.plotly_chart(px.imshow(correlation, text_auto=".2f", color_continuous_scale="RdBu_r",
                               title="correlation matrix"), use_container_width=True)
-    selected = st.selectbox("score dimension", list(score_columns))
-    st.plotly_chart(px.scatter(score_df, x=score_columns[selected], y="rating", opacity=0.45,
-                               labels={"rating": "Overall numerical rating", score_columns[selected]: selected},
-                               title=f"{selected} and overall rating"), use_container_width=True)
     st.markdown("##### what the data tells us")
     st.info("Inspection score dimensions use a problems-oriented scale in the source data, while higher overall ratings indicate better performance. negative correlations can therefore be expected. correlation describes association and does not establish causation.")
 
@@ -247,8 +197,6 @@ def run_dashboard() -> None:
     
     if page == "overview":
         overview(current)
-    elif page == "geographic analysis":
-        geographic(current)
     elif page == "inspection trends":
         trends(current)
     elif page == "business type analysis":
