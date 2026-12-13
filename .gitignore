@@ -1,13 +1,5 @@
 .venv/
 .DS_Store
 
-# ignore contents of processed folder, but keep the folder
-data/processed/*
-!data/processed/.gitkeep
-
-# ignore contents of outputs folder, but keep the folder
-outputs/*
-!outputs/.gitkeep
-
 assessment brief.docx
 report.docx
