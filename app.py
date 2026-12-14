@@ -22,6 +22,7 @@ ALIASES = {
     "structural": ["Scores/Structural", "Structural"],
     "management": ["Scores/ConfidenceInManagement", "ConfidenceInManagement"],
 }
+
 RATING_COLOURS = {
     "0": "#7f1d1d",
     "1": "#dc2626",
@@ -173,7 +174,7 @@ def show_warning_for_missing_columns(df: pd.DataFrame) -> None:
         st.warning("expected fields were not found: " + ", ".join(missing) + ". Related analyses are limited.")
 
 def sidebar_filters(df: pd.DataFrame) -> tuple[str, dict]:
-    pages = ["overview", "inspection trends", "business type analysis", "inspection score analysis", "business explorer"]
+    pages = ["overview", "inspection trends", "business type analysis", "business explorer"]
     page = st.sidebar.radio("dashboard page", pages)
 
     options = {
@@ -346,32 +347,6 @@ def business_types(df: pd.DataFrame) -> None:
             "type causes poor hygiene."
         )
 
-def score_analysis(df: pd.DataFrame) -> None:
-    st.subheader("inspection score analysis")
-
-    score_columns = {
-        "hygiene": "hygiene",
-        "structural condition": "structural",
-        "confidence in management": "management",
-    }
-    
-    available = [column for column in score_columns.values() if df[column].notna().any()]
-    if not available:
-        st.warning("no inspection score columns with numeric values are available.")
-        return
-
-    score_df = df[["rating", *available]].dropna()
-    summary = score_df[available].agg(["mean", "count"]).T.rename(columns={"mean": "Average score", "count": "Records"})
-    st.dataframe(summary.style.format({"Average score": "{:.2f}"}), use_container_width=True)
-    
-    correlation = score_df[["rating", *available]].corr()
-    st.plotly_chart(
-        px.imshow(correlation, text_auto=".2f", color_continuous_scale="RdBu_r", title="correlation matrix"),
-        use_container_width=True,
-    )
-    st.markdown("##### what the data tells us")
-    st.info("Inspection score dimensions use a problems-oriented scale in the source data, while higher overall ratings indicate better performance. negative correlations can therefore be expected. correlation describes association and does not establish causation.")
-
 def explorer(df: pd.DataFrame) -> None:
     st.subheader("business explorer")
 
@@ -426,8 +401,6 @@ def run_dashboard() -> None:
         trends(current)
     elif page == "business type analysis":
         business_types(current)
-    elif page == "inspection score analysis":
-        score_analysis(current)
     else:
         explorer(current)
 

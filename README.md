@@ -34,4 +34,4 @@ After preprocessing has created `data/processed/preprocessed_data.csv`, run this
 streamlit run app.py
 ```
 
-The dashboard includes an overview, inspection trends, business type analysis, inspection score analysis, and a business explorer.
+The dashboard includes an overview, inspection trends, business type analysis, and a business explorer.
